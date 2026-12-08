@@ -19,6 +19,13 @@ const EE_CONFIG = {
   CACHE_SECONDS: 21600,
   ALLOWED_FILES: {
     "participant_device_info.json": "application/json",
+    "french_participant_device_info.json": "application/json",
+    "french_part_I_word_reading.wav": "audio/wav",
+    "french_part_I_metadata.json": "application/json",
+    "french_part_II_section_1_reading.wav": "audio/wav",
+    "french_part_II_section_1_metadata.json": "application/json",
+    "french_part_II_section_2_reading.wav": "audio/wav",
+    "french_part_II_section_2_metadata.json": "application/json",
     "part_I_word_reading.wav": "audio/wav",
     "part_I_metadata.json": "application/json",
     "part_II_passage_reading.wav": "audio/wav",
