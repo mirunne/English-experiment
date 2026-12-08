@@ -1941,7 +1941,7 @@ function readBlobAsBase64(blob) {
 
 async function uploadBlobToDriveViaAppsScript(fileName, blob, participantId, participantCode, accessCode, onProgress, existingUpload = null) {
   if (!(blob instanceof Blob) || blob.size < 1) {
-    throw new Error("The file " + fileName + " is empty or unavailable.");
+    throw new Error("Fișierul " + fileName + " este gol sau indisponibil.");
   }
 
   const mimeType = fileName.endsWith(".wav")
@@ -2073,12 +2073,12 @@ function uploadBlobDirectToDrive(uploadUrl, blob, onProgress) {
       if (xhr.status === 200 || xhr.status === 201) {
         resolve({ status: xhr.status });
       } else {
-        reject(new Error("Direct Google Drive upload returned HTTP " + xhr.status + "."));
+        reject(new Error("Încărcarea directă în Google Drive a returnat eroarea HTTP " + xhr.status + "."));
       }
     };
 
     xhr.onerror = () => {
-      reject(new Error("The browser could not complete a direct connection to Google Drive (network or CORS restriction)."));
+      reject(new Error("Browserul nu a putut finaliza conexiunea directă la Google Drive (restricție de rețea sau CORS)."));
     };
 
     xhr.ontimeout = () => {
@@ -2092,7 +2092,7 @@ function uploadBlobDirectToDrive(uploadUrl, blob, onProgress) {
     try {
       xhr.send(requestBody);
     } catch (error) {
-      reject(new Error("The direct Google Drive upload could not be started: " + error.message));
+      reject(new Error("Încărcarea directă în Google Drive nu a putut începe: " + error.message));
     }
   });
 }
