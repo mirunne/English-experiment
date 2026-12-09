@@ -69,10 +69,28 @@ function setupDriveFolder() {
     properties.setProperty("EE_UPLOAD_CODE", uploadCode);
   }
 
-  Logger.log("Drive destination: " + folder.getUrl());
+  let frenchFolder = null;
+  const existingFrenchId = properties.getProperty("EE_FRENCH_ROOT_FOLDER_ID");
+
+  if (existingFrenchId) {
+    try {
+      frenchFolder = DriveApp.getFolderById(existingFrenchId);
+    } catch (error) {
+      properties.deleteProperty("EE_FRENCH_ROOT_FOLDER_ID");
+    }
+  }
+
+  if (!frenchFolder) {
+    frenchFolder = DriveApp.createFolder("French Experiment Data");
+    properties.setProperty("EE_FRENCH_ROOT_FOLDER_ID", frenchFolder.getId());
+  }
+
+  Logger.log("English Drive destination: " + folder.getUrl());
+  Logger.log("French Drive destination: " + frenchFolder.getUrl());
   Logger.log("Participant upload code: " + uploadCode);
   return {
-    folderUrl: folder.getUrl(),
+    englishFolderUrl: folder.getUrl(),
+    frenchFolderUrl: frenchFolder.getUrl(),
     uploadCode: uploadCode
   };
 }
@@ -130,7 +148,7 @@ function doPost(event) {
 
       if (request.action === "verifyAccessCode") {
         const participantId = String(request.participantId || "").toLowerCase();
-        const registration = registerParticipant_(participantId);
+        const registration = registerParticipant_(participantId, request.experiment);
         result = {
           verified: true,
           participantCode: registration.participantCode
@@ -288,7 +306,8 @@ function beginUpload_(request) {
     throw new Error("The file size is outside the permitted limit.");
   }
 
-  const participantFolder = getParticipantFolder_(participantId, participantCode);
+  const experiment = requireExperiment_(request.experiment);
+  const participantFolder = getParticipantFolder_(participantId, participantCode, experiment);
   const existingFile = findFileByName_(participantFolder, fileName);
 
   // Prevent duplicate files when a previous upload completed but its acknowledgment was lost.
@@ -343,7 +362,8 @@ function beginUpload_(request) {
     fileName: fileName,
     mimeType: mimeType,
     fileSize: fileSize,
-    folderId: participantFolder.getId()
+    folderId: participantFolder.getId(),
+    experiment: experiment
   };
 
   CacheService.getScriptCache().put(
@@ -504,10 +524,12 @@ function getUploadStatus_(request) {
   }
 
   const session = JSON.parse(stored);
-  const participantFolder = getParticipantFolder_(participantId, participantCode);
+  const experiment = requireExperiment_(request.experiment);
+  const participantFolder = getParticipantFolder_(participantId, participantCode, experiment);
 
   if (
     session.participantId !== participantId ||
+    session.experiment !== experiment ||
     session.folderId !== participantFolder.getId()
   ) {
     throw new Error("The upload session does not belong to this participant.");
@@ -580,12 +602,24 @@ function getNextOffset_(headers) {
 }
 
 
-function getDriveRootFolder_() {
-  const rootId = PropertiesService.getScriptProperties()
-    .getProperty("EE_ROOT_FOLDER_ID");
+function requireExperiment_(value) {
+  const experiment = String(value || "").toLowerCase();
+  if (experiment !== "english" && experiment !== "french") {
+    throw new Error("Invalid experiment identifier.");
+  }
+  return experiment;
+}
+
+
+function getDriveRootFolder_(experiment) {
+  const selectedExperiment = requireExperiment_(experiment);
+  const propertyName = selectedExperiment === "french"
+    ? "EE_FRENCH_ROOT_FOLDER_ID"
+    : "EE_ROOT_FOLDER_ID";
+  const rootId = PropertiesService.getScriptProperties().getProperty(propertyName);
 
   if (!rootId) {
-    throw new Error("The Drive destination has not been configured. The researcher must run setupDriveFolder().");
+    throw new Error("The " + selectedExperiment + " Drive destination has not been configured. The researcher must run setupDriveFolder().");
   }
 
   return DriveApp.getFolderById(rootId);
@@ -597,7 +631,7 @@ function getDriveRootFolder_() {
  * The script lock prevents simultaneous participants from receiving the same code.
  * The internal UUID is stored in the folder description, not its visible name.
  */
-function registerParticipant_(participantId) {
+function registerParticipant_(participantId, experiment) {
   const id = String(participantId || "").toLowerCase();
 
   if (!/^[a-f0-9]{32}$/.test(id)) {
@@ -608,7 +642,7 @@ function registerParticipant_(participantId) {
   lock.waitLock(30000);
 
   try {
-    const root = getDriveRootFolder_();
+    const root = getDriveRootFolder_(experiment);
     const internalMarker = "EE_INTERNAL_PARTICIPANT_ID:" + id;
     const folders = root.getFolders();
 
@@ -669,7 +703,7 @@ function generateUniqueParticipantCode_(root) {
 }
 
 
-function getParticipantFolder_(participantId, participantCode) {
+function getParticipantFolder_(participantId, participantCode, experiment) {
   const id = String(participantId || "").toLowerCase();
   const code = String(participantCode || "").toUpperCase();
 
@@ -677,7 +711,7 @@ function getParticipantFolder_(participantId, participantCode) {
     throw new Error("Invalid participant identifiers.");
   }
 
-  const root = getDriveRootFolder_();
+  const root = getDriveRootFolder_(experiment);
   const folderName = "Participant_" + code;
   const internalMarker = "EE_INTERNAL_PARTICIPANT_ID:" + id;
   const matches = root.getFoldersByName(folderName);
