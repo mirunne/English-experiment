@@ -307,12 +307,62 @@
   }
 
   body.part-two-reading #reading-countdown {
+    display: flex;
     flex: 0 0 auto;
-    font-size: 16px;
-    min-height: 0;
-    margin: 0 0 5px;
-    padding: 4px;
-    border-width: 1px;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 58px;
+    margin: 0 0 7px;
+    padding: 8px;
+    font-size: 20px;
+    line-height: 1.25;
+    border-width: 3px;
+    color: #704600;
+    background: #fff1bd;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  }
+
+  body.part-two-reading #reading-countdown.reading-countdown-overlay {
+    position: fixed !important;
+    top: 58% !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    z-index: 99999 !important;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    box-sizing: border-box;
+    width: calc(100vw - 36px);
+    max-width: 500px;
+    min-height: 150px;
+    margin: 0;
+    padding: 18px 16px !important;
+    transform: translate(-50%, -50%);
+    border: 4px solid #a86e00;
+    border-radius: 14px;
+    color: #563600;
+    background: #fff0b3;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
+    font-size: 20px;
+    line-height: 1.25;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  body.part-two-reading #reading-countdown .countdown-instruction {
+    display: block;
+    font-size: clamp(18px, 4.5vw, 23px);
+    font-weight: bold;
+  }
+
+  body.part-two-reading #reading-countdown .countdown-number {
+    display: block;
+    font-size: clamp(48px, 12vw, 64px);
+    line-height: 1;
   }
 
   body.part-two-reading #reading-section-label {
@@ -3617,11 +3667,13 @@ function startReadingCountdown() {
 
   let countdownValue = 5;
 
-  readingCountdown.textContent =
-    "Recording starts in " + countdownValue + "…";
+  readingCountdown.classList.add("reading-countdown-overlay");
+  readingCountdown.innerHTML =
+    '<span class="countdown-instruction">Wait — recording starts in</span>' +
+    '<strong class="countdown-number">' + countdownValue + '</strong>';
 
   statusText.textContent =
-    "Microphone ready. The recording will start automatically.";
+    "Microphone ready. Wait for the countdown before you start reading.";
 
   function nextReadingCount() {
 
@@ -3629,15 +3681,17 @@ function startReadingCountdown() {
 
     if (countdownValue > 0) {
 
-      readingCountdown.textContent =
-        "Recording starts in " + countdownValue + "…";
+      readingCountdown.innerHTML =
+        '<span class="countdown-instruction">Wait — recording starts in</span>' +
+        '<strong class="countdown-number">' + countdownValue + '</strong>';
 
       readingCountdownTimer =
         window.setTimeout(nextReadingCount, 1000);
 
     } else {
 
-      readingCountdown.textContent = "Recording started.";
+      readingCountdown.classList.remove("reading-countdown-overlay");
+      readingCountdown.textContent = "Recording started — you can begin reading.";
       readingCountdownTimer = null;
 
       // Start recording five seconds after the current section becomes visible.
@@ -3675,6 +3729,7 @@ async function startCurrentReadingSection() {
   readingFinishButton.disabled = true;
   readingResults.hidden = true;
   readingRecordingIndicator.hidden = true;
+  readingCountdown.classList.remove("reading-countdown-overlay");
   readingCountdown.textContent = "";
   readingTask.hidden = true;
 
@@ -3848,6 +3903,7 @@ async function startCurrentReadingSection() {
               currentReadingSection === 1 ? "Ready" : "Retry section 2";
             readingRecordingIndicator.hidden = true;
             readingFinishButton.disabled = true;
+            readingCountdown.classList.remove("reading-countdown-overlay");
             readingCountdown.textContent = "";
             statusText.textContent = fitError.message;
           })();
@@ -3875,6 +3931,7 @@ async function startCurrentReadingSection() {
       currentReadingSection === 1 ? "Ready" : "Retry section 2";
     readingRecordingIndicator.hidden = true;
     readingFinishButton.disabled = true;
+    readingCountdown.classList.remove("reading-countdown-overlay");
     readingCountdown.textContent = "";
 
     statusText.textContent =
